@@ -44,7 +44,7 @@ main .wrap{padding-block:20px 40px}
 #days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
 .day{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .day.past{opacity:.6}
-.dh{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.dh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
 .dh h2{font-size:28px}.dh h2::first-letter{text-transform:uppercase}
 .dh .hrs{color:var(--mute);font-weight:600;white-space:nowrap;display:grid;justify-items:end;gap:4px}
 .lieu{display:inline-flex;align-items:center;gap:5px;min-height:32px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;padding:0 10px}
@@ -72,6 +72,30 @@ main .wrap{padding-block:20px 40px}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.y[aria-pressed=true]{background:var(--yes);color:#fff}
 .seg button.n[aria-pressed=true]{background:var(--no);color:#fff}
+.seg button.c{min-width:44px;font-size:20px;line-height:1}
+.seg button.c:disabled{opacity:.3}
+.dh .hrs{margin-left:auto}
+.pastbtn{grid-column:1/-1;justify-self:start;min-height:44px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--mute);font-weight:600;font-size:15px;padding:0 14px}
+.pastbtn:hover{border-color:var(--court);color:var(--ink)}
+.adm-foot{display:flex;justify-content:flex-end}
+.admbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc);color:#2a2100;border-radius:10px;padding:6px 6px 6px 12px;font-weight:600;font-size:15px}
+.admbar[hidden]{display:none}
+.admbar button{min-height:36px;border:0;border-radius:8px;background:#2a2100;color:#fff;font-weight:600;padding:0 12px}
+.lieu{cursor:default}
+.admrow{padding:8px 16px;border-bottom:1px solid var(--line);background:light-dark(#fff8d6,#2a2410)}
+.edit{min-height:40px;border:1px solid var(--court);border-radius:8px;background:var(--court);color:#fff;font-weight:600;font-size:14px;padding:0 10px}
+.day.ann .dh h2,.day.ann .hrs>span{text-decoration:line-through;text-decoration-thickness:2px}
+.annmsg{padding:14px 16px;font-weight:600;color:var(--no);background:var(--nobg)}
+.addbtn{border-style:dashed;border-color:var(--court);color:var(--court)}
+.dl select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.dl .lbl{font-size:14px;font-weight:600;margin-bottom:4px}
+.dl .chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.dl .chk input{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--court)}
+.dl .ann input{accent-color:var(--no)}
+.hrsel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dl label[hidden],.hrsel[hidden],.dl .btn[hidden]{display:none}
+@media(max-width:420px){.slot{grid-template-columns:4.4em minmax(0,1fr) auto;gap:6px 8px;padding:12px}.seg button{min-width:44px;padding:0 6px}.seg button.c{min-width:38px}.cnt{font-size:13px}.dh h2{font-size:24px}}
+.all button.c{color:var(--no)}
 .seg button:disabled{cursor:default}
 .who{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;font-size:14px}
 .who:empty{display:none}
@@ -139,35 +163,50 @@ dialog::backdrop{background:#0b1020b3}
    <button id="today">Cette semaine</button>
    <button id="next" aria-label="Semaine suivante">›</button>
   </div>
+  <div class="admbar" id="admbar" hidden>Mode administrateur : touchez « Modifier » sur une séance.<button id="admquit">Quitter</button></div>
   <div id="msg" class="note">Chargement des inscriptions…</div>
  </div>
 </header>
 <main><div class="wrap">
  <div id="days"></div>
  <footer>
-  <div>Indiquez votre prénom (bouton en haut), puis touchez <b>Oui</b> ou <b>Non</b> pour chaque heure, ou utilisez « Toute la séance ». Touchez à nouveau pour effacer votre réponse. Pour répondre pour quelqu'un d'autre sur le même téléphone, utilisez « Changer de joueur ».</div>
+  <div>Indiquez votre prénom (bouton en haut), puis touchez <b>Oui</b> ou <b>Non</b> pour chaque heure, ou utilisez « Toute la séance ». Pour annuler votre réponse, touchez <b>×</b> (ou « Annuler » pour toute la séance). Pour répondre pour quelqu'un d'autre sur le même téléphone, utilisez « Changer de joueur ».</div>
   <details>
    <summary>Horaires des créneaux</summary>
    <div class="sched">
-    <div><b>Hors vacances scolaires</b><ul><li>Lundi 19h30 – 22h30</li><li>Mercredi 19h30 – 22h30</li><li>Vendredi 17h30 – 20h30</li><li>Dimanche 9h00 – 12h00</li></ul></div>
-    <div><b>Vacances scolaires (zone A)</b><ul><li>Lundi 18h30 – 22h30</li><li>Mercredi 20h30 – 22h30</li><li>Dimanche 9h00 – 12h00</li></ul></div>
-    <div><b>Lieu</b><ul><li id="ruleN"></li><li id="ruleV"></li></ul>Le lieu d'une séance peut être changé en touchant son nom.</div>
+    <div><b>Au Collège</b><ul><li>Lundi 19h30 – 22h30</li><li>Mercredi 19h30 – 22h30</li><li>Vendredi 17h30 – 20h30</li><li>Dimanche 9h00 – 12h00</li></ul></div>
+    <div><b>Au Palio</b><ul><li>Lundi 18h30 – 22h30</li><li>Mercredi 20h30 – 22h30</li><li>Dimanche 9h00 – 12h00</li><li>Pas de séance le vendredi</li></ul></div>
+    <div><b>Lieu</b><ul><li id="ruleN"></li><li id="ruleV"></li></ul>Seul l'administrateur peut changer le lieu ou les horaires, annuler ou ajouter une séance.</div>
    </div>
   </details>
   <details>
    <summary>Vacances scolaires zone A prises en compte</summary>
    <table><thead><tr><th>Période</th><th>Premier jour</th><th>Reprise des cours</th></tr></thead><tbody id="cal"></tbody></table>
   </details>
+ <div class="adm-foot"><button class="pastbtn" id="admbtn">Accès administrateur</button></div>
  </footer>
 </div></main>
-<dialog id="ldlg" aria-labelledby="ldt"><div class="dl">
- <h2><span id="ldt">Lieu</span><button class="x" id="ldx" aria-label="Fermer">×</button></h2>
- <form id="lform" novalidate>
-  <div class="opts" id="lopts"></div>
-  <span class="hint" id="lhint"></span>
+<dialog id="edlg" aria-labelledby="edt"><div class="dl">
+ <h2><span id="edt">Modifier la séance</span><button class="x" id="edx" aria-label="Fermer">×</button></h2>
+ <form id="eform" novalidate>
+  <label id="ejourbox">Jour<select id="ejour"></select></label>
+  <div><div class="lbl">Lieu</div><div class="opts" id="eopts"></div></div>
+  <label class="chk"><input type="checkbox" id="ehab"> Horaires habituels du lieu</label>
+  <span class="hint" id="ehint"></span>
+  <div class="hrsel" id="ehrs"><label>Début<select id="edeb"></select></label><label>Fin<select id="efin"></select></label></div>
+  <label class="chk ann"><input type="checkbox" id="eann"> Annuler la séance</label>
   <button class="btn" type="submit">Enregistrer</button>
+  <button class="btn ghost" type="button" id="ereset">Rétablir la séance d'origine</button>
  </form>
- <div class="err" id="lerr" role="alert"></div>
+ <div class="err" id="eerr" role="alert"></div>
+</div></dialog>
+<dialog id="adlg" aria-labelledby="adt"><div class="dl">
+ <h2><span id="adt">Accès administrateur</span><button class="x" id="adx" aria-label="Fermer">×</button></h2>
+ <form id="aform" novalidate>
+  <label>Code administrateur<input id="acode" type="password" autocomplete="current-password" maxlength="40" required></label>
+  <button class="btn" type="submit">Se connecter</button>
+ </form>
+ <div class="err" id="aerr" role="alert"></div>
 </div></dialog>
 <dialog id="dlg" aria-labelledby="dlgt"><div class="dl">
  <h2><span id="dlgt">Qui joue ?</span><button class="x" id="dlgx" aria-label="Fermer">×</button></h2>
@@ -190,8 +229,8 @@ const CFG=window.BADMINTON_CONFIG||{};
 const VACANCES=Array.isArray(CFG.vacances)?CFG.vacances:[];
 const LIEUX=Object.assign({normal:"Collège",vacances:"Palio"},CFG.lieux||{});
 const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-const NORMAL={1:[19.5,22.5],3:[19.5,22.5],5:[17.5,20.5],0:[9,12]};
-const VAC={1:[18.5,22.5],3:[20.5,22.5],0:[9,12]};
+// horaires de chaque lieu (jour JS : 0 = dimanche) en heures décimales
+const H={};H[LIEUX.normal]={1:[19.5,22.5],3:[19.5,22.5],5:[17.5,20.5],0:[9,12]};H[LIEUX.vacances]={1:[18.5,22.5],3:[20.5,22.5],0:[9,12]};
 const JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
 const MOIS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 const MOISL=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
@@ -205,7 +244,7 @@ const normNom=n=>String(n||"").trim().replace(/\s+/g," ");
 const cleOf=n=>normNom(n).toLowerCase();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-let off=0, rows=[], ready=false, sb=null;
+let off=0, rows=[], ready=false, sb=null, showPast=false, admin=store.get("bad_admin")||"";
 // joueurs connectés sur cet appareil : [{cle,nom}], et le joueur actif
 let comptes=[];try{comptes=JSON.parse(store.get("bad_comptes")||"[]").filter(c=>c&&c.cle&&c.nom).map(c=>({cle:String(c.cle),nom:String(c.nom)}))}catch(e){}
 let actif=store.get("bad_actif")||"";
@@ -220,15 +259,19 @@ const api=demo?{
  async creer(cle,nom){const N=D.get("bad_demo_noms",{});if(N[cle])return false;N[cle]=nom;D.put("bad_demo_noms",N);return true},
  async nomDe(cle){return D.get("bad_demo_noms",{})[cle]||null},
  async load(a,b){return D.get("bad_demo_rep",[]).filter(r=>r.creneau>=a&&r.creneau<b)},
- async lieux(a,b){return D.get("bad_demo_lieux",[]).filter(r=>r.jour>=a&&r.jour<b)},
- async setLieu(jour,lieu){const L=D.get("bad_demo_lieux",[]).filter(r=>r.jour!==jour);if(lieu)L.push({jour,lieu});D.put("bad_demo_lieux",L)},
+ async seances(a,b){return D.get("bad_demo_seances",[]).filter(r=>r.jour>=a&&r.jour<b)},
+ async adminLogin(code){return code==="0000"?{ok:true}:{erreur:"CODE"}},
+ async adminSet(code,jour,lieu,debut,fin,annulee){if(code!=="0000")return {erreur:"CODE"};const L=D.get("bad_demo_seances",[]).filter(r=>r.jour!==jour);L.push({jour,lieu,debut,fin,annulee});D.put("bad_demo_seances",L);return {ok:true}},
+ async adminReset(code,jour){if(code!=="0000")return {erreur:"CODE"};D.put("bad_demo_seances",D.get("bad_demo_seances",[]).filter(r=>r.jour!==jour));return {ok:true}},
  async put(list){let R=D.get("bad_demo_rep",[]);list.forEach(x=>{R=R.filter(r=>!(r.cle===x.cle&&r.creneau===x.creneau));if(x.statut)R.push(x)});D.put("bad_demo_rep",R)}
 }:{
  async existe(cle){const {data,error}=await sb.from("joueurs").select("cle").eq("cle",cle).limit(1);if(error)throw error;return data.length>0},
  async creer(cle,nom){const {error}=await sb.from("joueurs").insert({cle,nom});if(!error)return true;if(error.code==="23505")return false;throw error},
  async nomDe(cle){const {data,error}=await sb.from("joueurs").select("nom").eq("cle",cle).limit(1);if(error)throw error;return data[0]?.nom??null},
- async lieux(a,b){const {data,error}=await sb.from("lieux").select("jour,lieu").gte("jour",a).lt("jour",b);if(error)throw error;return data},
- async setLieu(jour,lieu){const q=lieu?sb.from("lieux").upsert({jour,lieu,maj:new Date().toISOString()},{onConflict:"jour"}):sb.from("lieux").delete().eq("jour",jour);const {error}=await q;if(error)throw error},
+ async seances(a,b){const {data,error}=await sb.from("seances").select("jour,lieu,debut,fin,annulee").gte("jour",a).lt("jour",b);if(error)throw error;return data},
+ async adminLogin(code){const {data,error}=await sb.rpc("admin_connexion",{p_code:code});if(error)throw error;return data},
+ async adminSet(code,jour,lieu,debut,fin,annulee){const {data,error}=await sb.rpc("admin_seance",{p_code:code,p_jour:jour,p_lieu:lieu,p_debut:debut,p_fin:fin,p_annulee:annulee});if(error)throw error;return data},
+ async adminReset(code,jour){const {data,error}=await sb.rpc("admin_retablir",{p_code:code,p_jour:jour});if(error)throw error;return data},
  async load(a,b){const {data,error}=await sb.from("reponses").select("cle,nom,creneau,statut").gte("creneau",a).lt("creneau",b);if(error)throw error;return data},
  async put(list){
   const up=list.filter(x=>x.statut),del=list.filter(x=>!x.statut);
@@ -247,19 +290,25 @@ function lieuDefaut(s,v){
  while(l.getDay()!==1)l.setDate(l.getDate()+1);
  return s>=iso(l)?LIEUX.vacances:LIEUX.normal;
 }
-let lieux={};
-const lieuOf=x=>lieux[x.s]||lieuDefaut(x.s,x.v);
+let mods={};   // modifications de l'administrateur, par jour
+const at=(d,h)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(h),Math.round(h%1*60));
 function range(){const a=monday(off),b=new Date(a);b.setDate(a.getDate()+7);return [iso(a),iso(b)]}
 
 function sessions(){
  const m=monday(off),out=[];
  for(let i=0;i<7;i++){
   const d=new Date(m);d.setDate(m.getDate()+i);
-  const s=iso(d),v=vacOf(s),r=(v?VAC:NORMAL)[d.getDay()];
-  if(!r)continue;
+  const s=iso(d),v=vacOf(s),dow=d.getDay(),o=mods[s];
+  const defLieu=lieuDefaut(s,v),defR=H[defLieu]?.[dow]||null;
+  if(!o&&!defR)continue;
+  const lieu=o?.lieu||defLieu;
+  const r=o&&o.debut!=null&&o.fin!=null?[o.debut,o.fin]:(H[lieu]?.[dow]||null);
+  let ann=!!o?.annulee,why="Séance annulée";
+  if(!ann&&!r){ann=true;why="Séance annulée : pas de créneau au "+lieu+" le "+JOURS[dow]}
   const slots=[];
-  for(let h=r[0];h<r[1]-0.01;h++)slots.push({k:s+"_"+hkey(h),a:h,b:h+1,end:new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(h+1),Math.round((h+1)%1*60))});
-  out.push({d,s,v,r,slots});
+  if(!ann)for(let h=r[0];h<r[1]-0.01;h++){const b=Math.min(h+1,r[1]);slots.push({k:s+"_"+hkey(h),a:h,b,end:at(d,b)})}
+  const rr=r||defR;
+  out.push({d,s,v,dow,lieu,defLieu,r:rr,ann,why,mod:!!o,added:!defR,slots,end:at(d,rr?rr[1]:24)});
  }
  return out;
 }
@@ -269,6 +318,7 @@ function renderMe(){
  $("who").innerHTML=c?"Joueur : <b>"+esc(c.nom)+"</b>":"Pas connecté";
  $("switch").textContent=c?"Changer de joueur":"Indiquer mon prénom";
  $("logout").hidden=!c;
+ $("admbar").hidden=!admin;$("admbtn").textContent=admin?"Quitter le mode administrateur":"Accès administrateur";
 }
 
 function render(){
@@ -283,11 +333,16 @@ function render(){
  rows.forEach(r=>(by[r.creneau]=by[r.creneau]||[]).push(r));
  let max=4;ss.forEach(x=>x.slots.forEach(t=>max=Math.max(max,(by[t.k]||[]).filter(r=>r.statut==="y").length)));
  const foc=document.activeElement?.id;
- $("days").innerHTML=ss.length?ss.map(x=>{
-  const past=x.slots[x.slots.length-1].end<now;
-  return `<section class="day${past?" past":""}">
-  <div class="dh"><h2>${JOURS[x.d.getDay()]} ${x.d.getDate()} ${MOIS[x.d.getMonth()]}${x.v?'<span class="vac">vacances</span>':""}</h2><span class="hrs">${hh(x.r[0])} – ${hh(x.r[1])}<button class="lieu${lieux[x.s]?" chg":""}" id="lieu_${x.s}" data-lieu="${x.s}" aria-label="Lieu : ${esc(lieuOf(x))}. Modifier">${PIN}${esc(lieuOf(x))}</button></span></div>
-  ${past||!ready?"":`<div class="all">Toute la séance :<button id="ally_${x.s}" data-all="${x.s}" data-v="y">Je viens</button><button id="alln_${x.s}" data-all="${x.s}" data-v="n">Absent</button></div>`}
+ const isPast=x=>x.end<now,nPast=ss.filter(isPast).length;
+ const vis=showPast?ss:ss.filter(x=>!isPast(x));
+ const pastBtn=nPast?`<button class="pastbtn" id="pastbtn">${showPast?"Masquer":"Afficher"} ${nPast>1?"les "+nPast+" séances passées":"la séance passée"} de la semaine</button>`:"";
+ $("days").innerHTML=pastBtn+(vis.length?vis.map(x=>{
+  const past=x.end<now;
+  return `<section class="day${past?" past":""}${x.ann?" ann":""}">
+  <div class="dh"><h2>${JOURS[x.d.getDay()]} ${x.d.getDate()} ${MOIS[x.d.getMonth()]}${x.v?'<span class="vac">vacances</span>':""}</h2><span class="hrs"><span>${x.r?hh(x.r[0])+" – "+hh(x.r[1]):""}</span><span class="lieu${x.mod?" chg":""}">${PIN}${esc(x.lieu)}</span></span></div>
+  ${admin?`<div class="admrow"><button class="edit" id="edit_${x.s}" data-edit="${x.s}">Modifier cette séance</button></div>`:""}
+  ${x.ann?`<div class="annmsg">${esc(x.why)}</div>`:""}
+  ${past||!ready||x.ann?"":`<div class="all">Toute la séance :<button id="ally_${x.s}" data-all="${x.s}" data-v="y">Je viens</button><button id="alln_${x.s}" data-all="${x.s}" data-v="n">Absent</button>${myCle&&x.slots.some(t=>t.end>=now&&rows.some(r=>r.cle===myCle&&r.creneau===t.k))?`<button class="c" id="allc_${x.s}" data-all="${x.s}" data-v="">Annuler</button>`:""}</div>`}
   ${x.slots.map(t=>{
    const list=(by[t.k]||[]).slice().sort((p,q)=>p.nom.localeCompare(q.nom,"fr"));
    const yes=list.filter(r=>r.statut==="y"),no=list.filter(r=>r.statut==="n");
@@ -298,10 +353,11 @@ function render(){
     <div class="seg" role="group" aria-label="Ma présence ${hh(t.a)}">
      <button class="y" id="y_${t.k}" data-k="${t.k}" data-v="y" aria-pressed="${v==="y"}" ${lock?"disabled":""}>Oui</button>
      <button class="n" id="n_${t.k}" data-k="${t.k}" data-v="n" aria-pressed="${v==="n"}" ${lock?"disabled":""}>Non</button>
+     <button class="c" id="c_${t.k}" data-k="${t.k}" data-v="" aria-label="Annuler ma réponse" title="Annuler ma réponse" ${lock||!v?"disabled":""}>×</button>
     </div>
     <div class="who">${yes.map(r=>`<span class="chip${r.cle===myCle?" me":""}">${esc(r.nom)}</span>`).join("")}${no.map(r=>`<span class="chip no">${esc(r.nom)}</span>`).join("")}</div>
    </div>`}).join("")}
- </section>`}).join(""):`<div class="empty">Aucun créneau cette semaine.</div>`;
+ </section>`}).join(""):`<div class="empty">${ss.length?'Plus de séance cette semaine. <button class="pastbtn" id="gonext">Voir la semaine suivante ›</button>':"Aucun créneau cette semaine."}</div>`)+(admin?`<button class="pastbtn addbtn" id="addbtn">+ Ajouter une séance cette semaine</button>`:"");
  if(foc&&$(foc))$(foc).focus();
 }
 
@@ -310,7 +366,7 @@ $("cal").innerHTML=VACANCES.map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(fmt(p.de
 
 function msg(t,cls){const m=$("msg");m.textContent=t;m.className=cls||"note"}
 function baseMsg(){
- if(demo)msg("Mode démonstration : les données restent sur cet appareil. Renseignez Supabase dans config.js pour les partager.","demo");
+ if(demo)msg("Mode démonstration : les données restent sur cet appareil (code administrateur de démonstration : 0000). Renseignez Supabase dans config.js pour les partager.","demo");
  else if(!cur())msg("Indiquez votre prénom (bouton en haut) pour donner votre présence.");
  else msg("");
 }
@@ -318,8 +374,9 @@ function baseMsg(){
 let seq=0;
 async function load(){
  const my=++seq,[a,b]=range();
- try{const [r,L]=await Promise.all([api.load(a,b),api.lieux(a,b).catch(()=>null)]);if(my!==seq)return;
-  if(L){lieux={};L.forEach(x=>{if(x&&(x.lieu===LIEUX.normal||x.lieu===LIEUX.vacances))lieux[String(x.jour)]=x.lieu})}
+ try{const [r,L]=await Promise.all([api.load(a,b),api.seances(a,b).catch(()=>null)]);if(my!==seq)return;
+  if(L){mods={};L.forEach(x=>{if(!x||!x.jour)return;const n=v=>v==null||v===""||isNaN(+v)?null:+v;
+   mods[String(x.jour)]={lieu:x.lieu===LIEUX.normal||x.lieu===LIEUX.vacances?x.lieu:null,debut:n(x.debut),fin:n(x.fin),annulee:!!x.annulee}})}
   rows=r.map(x=>({cle:String(x.cle),nom:String(x.nom),creneau:String(x.creneau),statut:x.statut}));ready=true;baseMsg();render()}
  catch(e){if(my===seq)msg("Impossible de charger les inscriptions. Vérifiez votre connexion.")}
 }
@@ -331,7 +388,7 @@ async function apply(keys,v){
  const single=keys.length===1,liste=[];
  keys.forEach(k=>{
   const old=rows.find(r=>r.cle===c.cle&&r.creneau===k);
-  const st=single&&old?.statut===v?null:v;
+  const st=!v||(single&&old?.statut===v)?null:v;
   rows=rows.filter(r=>!(r.cle===c.cle&&r.creneau===k));
   if(st)rows.push({cle:c.cle,nom:c.nom,creneau:k,statut:st});
   liste.push({creneau:k,statut:st});
@@ -408,56 +465,103 @@ $("n-nom").addEventListener("input",()=>{
  },350);
 });
 
-// ----- lieu d'une séance -----
-const ldlg=$("ldlg");let lJour=null;
+// ----- administrateur -----
 $("ruleN").textContent=LIEUX.normal+" : hors vacances, et jusqu'au 1er dimanche des vacances inclus";
 $("ruleV").textContent=LIEUX.vacances+" : du 1er lundi des vacances au dernier dimanche des vacances";
-function openLieu(s){
- const x=sessions().find(y=>y.s===s);if(!x)return;
- lJour=s;const def=lieuDefaut(s,x.v),now=lieuOf(x);
- $("ldt").textContent="Lieu du "+JOURS[x.d.getDay()]+" "+x.d.getDate()+" "+MOIS[x.d.getMonth()];
- const ch=[...new Set([LIEUX.normal,LIEUX.vacances])];
- $("lopts").innerHTML=ch.map((c,i)=>`<label class="opt"><input type="radio" name="lieu" id="lo${i}" value="${esc(c)}"${c===now?" checked":""}>${esc(c)}${c===def?' <span class="hint">· habituel</span>':""}</label>`).join("");
- $("lhint").textContent="Lieu habituel ce jour-là : "+def+".";
- $("lerr").textContent="";
- if(ldlg.showModal)ldlg.showModal();else ldlg.setAttribute("open","");
-}
-function closeLieu(){if(ldlg.close)ldlg.close();else ldlg.removeAttribute("open")}
-$("ldx").onclick=closeLieu;
-ldlg.addEventListener("click",e=>{if(e.target===ldlg)closeLieu()});
-async function saveLieu(val){
- const x=sessions().find(y=>y.s===lJour);if(!x)return;
- const def=lieuDefaut(x.s,x.v),v=val&&val!==def?val:null,old=lieux[x.s];
- if(v)lieux[x.s]=v;else delete lieux[x.s];
- closeLieu();render();
- try{await api.setLieu(x.s,v)}
- catch(e){if(old)lieux[x.s]=old;else delete lieux[x.s];render();msg("Le lieu n'a pas pu être enregistré. Réessayez.")}
-}
-$("lform").addEventListener("submit",e=>{
- e.preventDefault();
- const val=document.querySelector('#lopts input:checked')?.value;
- if(!val){$("lerr").textContent="Choisissez un lieu.";return}
- saveLieu(val);
+const AERR={CODE:"Code administrateur incorrect.",BLOQUE:"Trop d'essais incorrects. Réessayez dans 15 minutes.",
+ PAS_DE_CODE:"Aucun code administrateur n'est encore défini dans Supabase.",INVALIDE:"Horaires invalides."};
+const edlg=$("edlg"),adlg=$("adlg");
+const openD=d=>{if(d.showModal)d.showModal();else d.setAttribute("open","")};
+const closeD=d=>{if(d.close)d.close();else d.removeAttribute("open")};
+[[edlg,"edx"],[adlg,"adx"]].forEach(([d,x])=>{$(x).onclick=()=>closeD(d);d.addEventListener("click",e=>{if(e.target===d)closeD(d)})});
+const HOURS=[];for(let h=6;h<=24;h+=0.5)HOURS.push(h);
+$("edeb").innerHTML=HOURS.slice(0,-1).map(h=>`<option value="${h}">${hh(h)}</option>`).join("");
+$("efin").innerHTML=HOURS.slice(1).map(h=>`<option value="${h}">${hh(h)}</option>`).join("");
+
+$("admquit").onclick=()=>quitAdmin();
+$("admbtn").onclick=()=>{if(admin){quitAdmin();return}$("acode").value="";$("aerr").textContent="";openD(adlg);setTimeout(()=>$("acode").focus(),50)};
+function quitAdmin(){admin="";store.set("bad_admin","");render();baseMsg()}
+$("aform").addEventListener("submit",async e=>{
+ e.preventDefault();const code=$("acode").value.trim();if(!code)return;
+ try{const r=await api.adminLogin(code);if(r?.ok){admin=code;store.set("bad_admin",code);closeD(adlg);render();baseMsg()}else $("aerr").textContent=AERR[r?.erreur]||"Erreur."}
+ catch(err){$("aerr").textContent=RESEAU}
 });
+
+let eDay=null,eAdd=false;
+function dayInfo(s){const [y,m,d]=s.split("-").map(Number),dt=new Date(y,m-1,d),v=vacOf(s);return {d:dt,dow:dt.getDay(),v,defLieu:lieuDefaut(s,v)}}
+function eLieu(){return document.querySelector('#eopts input:checked')?.value||LIEUX.normal}
+function eSync(){
+ const s=eAdd?$("ejour").value:eDay;if(!s)return;
+ const {dow}=dayInfo(s),lieu=eLieu(),hr=H[lieu]?.[dow];
+ if(!hr&&$("ehab").checked&&eAdd)$("ehab").checked=false;
+ const hab=$("ehab").checked;
+ $("ehrs").hidden=hab;
+ $("ehint").textContent=hr?"Horaires du "+lieu+" le "+JOURS[dow]+" : "+hh(hr[0])+" – "+hh(hr[1])+".":"Pas de créneau habituel au "+lieu+" le "+JOURS[dow]+(hab?" : la séance sera annulée.":".");
+ if(hab&&hr){$("edeb").value=hr[0];$("efin").value=hr[1]}
+}
+function openEdit(s){
+ eAdd=!s;const ws=sessions(),m=monday(off);
+ if(eAdd){
+  const used=new Set(ws.map(x=>x.s)),days=[];
+  for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);if(!used.has(iso(d)))days.push(d)}
+  if(!days.length){msg("Tous les jours de la semaine ont déjà une séance.");return}
+  $("ejour").innerHTML=days.map(d=>`<option value="${iso(d)}">${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}</option>`).join("");
+  eDay=null;
+ }else eDay=s;
+ const day=eAdd?$("ejour").value:s,x=ws.find(y=>y.s===day),o=mods[day],info=dayInfo(day);
+ const lieu=x?x.lieu:info.defLieu;
+ $("edt").textContent=eAdd?"Ajouter une séance":"Modifier le "+JOURS[info.dow]+" "+info.d.getDate()+" "+MOIS[info.d.getMonth()];
+ $("ejourbox").hidden=!eAdd;
+ $("eopts").innerHTML=[LIEUX.normal,LIEUX.vacances].map((c,i)=>`<label class="opt"><input type="radio" name="elieu" id="eo${i}" value="${esc(c)}"${c===lieu?" checked":""}>${esc(c)}${!eAdd&&c===info.defLieu?' <span class="hint">· habituel</span>':""}</label>`).join("");
+ $("ehab").checked=!(o&&o.debut!=null);
+ if(o&&o.debut!=null){$("edeb").value=o.debut;$("efin").value=o.fin}
+ else if(eAdd){$("edeb").value=9;$("efin").value=12}
+ $("eann").checked=!!o?.annulee;$("eann").closest("label").hidden=eAdd;
+ $("ereset").hidden=eAdd||!o;$("eerr").textContent="";
+ eSync();openD(edlg);
+}
+$("eopts").addEventListener("change",()=>{$("ehab").checked=true;eSync()});
+$("ehab").addEventListener("change",eSync);
+$("ejour").addEventListener("change",eSync);
+async function adminCall(fn){
+ try{const r=await fn();if(r?.ok){closeD(edlg);await load();return}
+  $("eerr").textContent=AERR[r?.erreur]||"Erreur.";if(r?.erreur==="CODE")quitAdmin()}
+ catch(err){$("eerr").textContent=RESEAU}
+}
+$("eform").addEventListener("submit",e=>{
+ e.preventDefault();
+ const s=eAdd?$("ejour").value:eDay;if(!s)return;
+ const info=dayInfo(s),lieu=eLieu(),hab=$("ehab").checked,ann=!eAdd&&$("eann").checked;
+ let deb=null,fin=null;
+ if(!hab){deb=+$("edeb").value;fin=+$("efin").value;if(!(fin>deb)){$("eerr").textContent="L'heure de fin doit être après l'heure de début.";return}}
+ if(eAdd&&hab&&!H[lieu]?.[info.dow]){$("eerr").textContent="Choisissez des horaires.";return}
+ const lieuSave=!eAdd&&lieu===info.defLieu?null:lieu;
+ if(!eAdd&&!lieuSave&&deb==null&&!ann)adminCall(()=>api.adminReset(admin,s));
+ else adminCall(()=>api.adminSet(admin,s,lieuSave,deb,fin,ann));
+});
+$("ereset").onclick=()=>{if(eDay)adminCall(()=>api.adminReset(admin,eDay))};
 
 $("days").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
- if(b.dataset.lieu){openLieu(b.dataset.lieu);return}
- if(b.dataset.k)apply([b.dataset.k],b.dataset.v);
+ if(b.id==="pastbtn"){showPast=!showPast;render();return}
+ if(b.id==="gonext"){go(off+1);return}
+ if(b.dataset.edit){openEdit(b.dataset.edit);return}
+ if(b.id==="addbtn"){openEdit(null);return}
+ if(b.dataset.k)apply([b.dataset.k],b.dataset.v||null);
  else if(b.dataset.all){
   const x=sessions().find(s=>s.s===b.dataset.all);if(!x)return;
-  const now=new Date();apply(x.slots.filter(t=>t.end>=now).map(t=>t.k),b.dataset.v);
+  const now=new Date();apply(x.slots.filter(t=>t.end>=now).map(t=>t.k),b.dataset.v||null);
  }
 });
-const go=o=>{off=o;rows=[];lieux={};ready=false;render();load()};
+const go=o=>{off=o;showPast=false;rows=[];mods={};ready=false;render();load()};
 $("prev").onclick=()=>go(off-1);
 $("next").onclick=()=>go(off+1);
 $("today").onclick=()=>go(0);
-document.addEventListener("keydown",e=>{if(e.target.matches("input")||dlg.open||ldlg.open)return;if(e.key==="ArrowLeft")go(off-1);if(e.key==="ArrowRight")go(off+1)});
+document.addEventListener("keydown",e=>{if(e.target.matches("input")||dlg.open||edlg.open||adlg.open)return;if(e.key==="ArrowLeft")go(off-1);if(e.key==="ArrowRight")go(off+1)});
 
 // mises à jour en direct + rafraîchissement régulier
 let liveT;
-if(sb){try{const f=()=>{clearTimeout(liveT);liveT=setTimeout(load,400)};sb.channel("maj").on("postgres_changes",{event:"*",schema:"public",table:"reponses"},f).on("postgres_changes",{event:"*",schema:"public",table:"lieux"},f).subscribe()}catch(e){}}
+if(sb){try{const f=()=>{clearTimeout(liveT);liveT=setTimeout(load,400)};sb.channel("maj").on("postgres_changes",{event:"*",schema:"public",table:"reponses"},f).on("postgres_changes",{event:"*",schema:"public",table:"seances"},f).subscribe()}catch(e){}}
 setInterval(()=>{if(!document.hidden)load()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 

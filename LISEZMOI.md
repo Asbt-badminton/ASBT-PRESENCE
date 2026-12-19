@@ -44,12 +44,27 @@ avec des joueurs qui s'inscrivent chaque semaine, cela n'arrive pas. Sinon, un c
 
 D'autres hébergeurs gratuits conviennent aussi (Netlify Drop, Cloudflare Pages) : il suffit d'y déposer les deux fichiers.
 
-## Lieux
+## Lieux et horaires
 
 - Par défaut : **Collège** hors vacances et jusqu'au 1er dimanche des vacances inclus,
   puis **Palio** du 1er lundi des vacances jusqu'au dernier dimanche des vacances.
-- Le lieu s'affiche à côté de l'horaire de chaque séance ; en le touchant, n'importe quel joueur
-  peut le changer pour cette séance (Collège ou Palio). Une séance modifiée apparaît en bleu.
+- Les horaires suivent le lieu :
+  - Collège : lundi 19h30–22h30, mercredi 19h30–22h30, vendredi 17h30–20h30, dimanche 9h–12h ;
+  - Palio : lundi 18h30–22h30, mercredi 20h30–22h30, dimanche 9h–12h (pas de séance le vendredi :
+    un vendredi passé au Palio est annulé).
+
+## Administrateur
+
+Seul l'administrateur peut changer le lieu ou les horaires d'une séance, l'annuler, la rétablir ou ajouter une séance.
+
+1. **Installer** (une fois) : dans Supabase, SQL Editor → New query, collez `supabase-admin.sql` → Run.
+2. **Choisir le code** : dans une **nouvelle** requête, lancez (en remplaçant `mon-code`) :
+   `select public.definir_code_admin('mon-code');`
+   Ne l'écrivez dans aucun fichier du dépôt GitHub. La même commande permet de le changer.
+3. **Utiliser** : en bas du site, « Accès administrateur », entrez le code. Chaque séance affiche alors
+   « Modifier cette séance », et un bouton permet d'ajouter une séance dans la semaine.
+   Le téléphone reste en mode administrateur jusqu'à « Quitter ».
+   Après 5 codes faux, l'accès est bloqué 15 minutes.
 
 ## Entretien
 
