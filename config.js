@@ -6,8 +6,8 @@
 //    debut = premier jour de vacances (samedi, après la fin des cours)
 //    fin   = jour de la reprise des cours (ce jour-là, horaires normaux)
 window.BADMINTON_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://zjvudpqagwpqydkwbrta.supabase.co/rest/v1/",
+  supabaseKey: "sb_publishable_E-9ksgrsH-sumBJp7AEvWw_AjcHil-x",
   vacances: [
     { nom: "Toussaint 2026",           debut: "2026-10-17", fin: "2026-11-02" },
     { nom: "Noël 2026",                debut: "2026-12-19", fin: "2027-01-04" },
