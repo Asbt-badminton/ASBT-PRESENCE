@@ -65,14 +65,20 @@ Seul l'administrateur peut changer le lieu ou les horaires d'une séance, l'annu
    « Modifier cette séance », et un bouton permet d'ajouter une séance dans la semaine.
    Le téléphone reste en mode administrateur jusqu'à « Quitter ».
    Après 5 codes faux, l'accès est bloqué 15 minutes.
+4. **Joueurs** (bouton dans le bandeau administrateur) : liste des noms ; « Libérer » puis « Confirmer » supprime
+   un nom (cochez « Supprimer aussi ses réponses » si besoin). Le nom disparaît aussi des téléphones où il était connecté.
+5. **Vacances** (bouton dans le bandeau administrateur) : calendrier des vacances zone A.
+   « Récupérer les dates officielles » remplit le tableau depuis le site du ministère ; vérifiez puis
+   « Enregistrer le calendrier ». Vous pouvez aussi ajouter, corriger ou supprimer des périodes à la main.
+   Ce calendrier remplace celui de `config.js` (qui ne sert plus que de secours).
+
+Installation de ces deux fonctions : dans Supabase, lancez `supabase-gestion.sql` (après `supabase-admin.sql`).
 
 ## Entretien
 
-- **Vacances** : chaque année, ajoutez les nouvelles périodes dans `config.js`
-  (dates officielles : https://www.education.gouv.fr/calendrier-scolaire-100148).
-  `debut` = premier jour de vacances, `fin` = jour de reprise des cours.
+- **Vacances** : chaque année, en mode administrateur → « Vacances » → « Récupérer les dates officielles » → « Enregistrer ».
 - **Corriger ou supprimer une réponse** : Supabase → **Table Editor** → table `reponses`.
-- **Libérer un nom** (faute de frappe, joueur parti) : Supabase → **Table Editor** → table `joueurs` → supprimez la ligne.
+- **Libérer un nom** (faute de frappe, joueur parti) : en mode administrateur → « Joueurs ».
 - **Mise à jour** : si vous aviez déjà lancé une ancienne version de `supabase.sql`, relancez simplement la nouvelle.
 - **Ménage** : la dernière ligne (commentée) de `supabase.sql` supprime les réponses de plus de 3 mois.
 

@@ -93,6 +93,21 @@ main .wrap{padding-block:20px 40px}
 .dl .chk input{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--court)}
 .dl .ann input{accent-color:var(--no)}
 .hrsel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plist,.vlist{display:grid;gap:6px;max-height:50vh;overflow:auto}
+.prow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px}
+.prow span{flex:1;font-weight:600}.prow small{color:var(--mute);font-weight:500}
+.prow button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--no);font-weight:600;padding:0 10px}
+.prow button.sure{background:var(--no);color:#fff;border-color:var(--no)}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}
+.vrow .vd{display:grid;grid-template-columns:1fr 1fr;gap:6px;grid-column:1/-1}
+.vrow input{min-height:40px!important;font-size:15px!important;padding:0 8px!important;width:100%}
+.vrow .del{grid-row:1;grid-column:2;align-self:center}
+.vrow input[type=date]{padding:0 4px!important;font-size:14px!important}
+dialog{max-height:calc(100dvh - 24px);overflow:auto}
+.vlist{max-height:none;overflow:visible}
+.vrow small{font-size:12px;color:var(--mute)}
+.ok{color:var(--yes)}
+.admbar span{flex:1 1 220px}
 .dl label[hidden],.hrsel[hidden],.dl .btn[hidden]{display:none}
 @media(max-width:420px){.slot{grid-template-columns:4.4em minmax(0,1fr) auto;gap:6px 8px;padding:12px}.seg button{min-width:44px;padding:0 6px}.seg button.c{min-width:38px}.cnt{font-size:13px}.dh h2{font-size:24px}}
 .all button.c{color:var(--no)}
@@ -163,7 +178,7 @@ dialog::backdrop{background:#0b1020b3}
    <button id="today">Cette semaine</button>
    <button id="next" aria-label="Semaine suivante">›</button>
   </div>
-  <div class="admbar" id="admbar" hidden>Mode administrateur : touchez « Modifier » sur une séance.<button id="admquit">Quitter</button></div>
+  <div class="admbar" id="admbar" hidden><span>Mode administrateur : touchez « Modifier » sur une séance.</span><button id="admjou">Joueurs</button><button id="admvac">Vacances</button><button id="admquit">Quitter</button></div>
   <div id="msg" class="note">Chargement des inscriptions…</div>
  </div>
 </header>
@@ -200,6 +215,22 @@ dialog::backdrop{background:#0b1020b3}
  </form>
  <div class="err" id="eerr" role="alert"></div>
 </div></dialog>
+<dialog id="pdlg" aria-labelledby="pdt"><div class="dl">
+ <h2><span id="pdt">Joueurs</span><button class="x" id="pdx" aria-label="Fermer">×</button></h2>
+ <label>Rechercher<input id="psearch" autocomplete="off" placeholder="Nom"></label>
+ <label class="chk"><input type="checkbox" id="prep"> Supprimer aussi ses réponses</label>
+ <div class="plist" id="plist"></div>
+ <div class="err" id="perr" role="alert"></div>
+</div></dialog>
+<dialog id="vdlg" aria-labelledby="vdt"><div class="dl">
+ <h2><span id="vdt">Vacances scolaires zone A</span><button class="x" id="vdx" aria-label="Fermer">×</button></h2>
+ <p class="hint">Premier jour = premier jour de vacances (samedi). Reprise = jour de la reprise des cours (horaires normaux ce jour-là).</p>
+ <button class="btn ghost" type="button" id="vofficiel">Récupérer les dates officielles</button>
+ <div class="vlist" id="vlist"></div>
+ <button class="btn ghost" type="button" id="vadd">+ Ajouter une période</button>
+ <button class="btn" type="button" id="vsave">Enregistrer le calendrier</button>
+ <div class="err" id="verr" role="alert"></div>
+</div></dialog>
 <dialog id="adlg" aria-labelledby="adt"><div class="dl">
  <h2><span id="adt">Accès administrateur</span><button class="x" id="adx" aria-label="Fermer">×</button></h2>
  <form id="aform" novalidate>
@@ -226,7 +257,7 @@ dialog::backdrop{background:#0b1020b3}
 <script>
 {
 const CFG=window.BADMINTON_CONFIG||{};
-const VACANCES=Array.isArray(CFG.vacances)?CFG.vacances:[];
+let VACANCES=Array.isArray(CFG.vacances)?CFG.vacances:[];
 const LIEUX=Object.assign({normal:"Collège",vacances:"Palio"},CFG.lieux||{});
 const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 // horaires de chaque lieu (jour JS : 0 = dimanche) en heures décimales
@@ -263,6 +294,10 @@ const api=demo?{
  async adminLogin(code){return code==="0000"?{ok:true}:{erreur:"CODE"}},
  async adminSet(code,jour,lieu,debut,fin,annulee){if(code!=="0000")return {erreur:"CODE"};const L=D.get("bad_demo_seances",[]).filter(r=>r.jour!==jour);L.push({jour,lieu,debut,fin,annulee});D.put("bad_demo_seances",L);return {ok:true}},
  async adminReset(code,jour){if(code!=="0000")return {erreur:"CODE"};D.put("bad_demo_seances",D.get("bad_demo_seances",[]).filter(r=>r.jour!==jour));return {ok:true}},
+ async vacances(){return D.get("bad_demo_vac",[])},
+ async adminVacances(code,liste){if(code!=="0000")return {erreur:"CODE"};D.put("bad_demo_vac",liste);return {ok:true}},
+ async joueurs(){return Object.entries(D.get("bad_demo_noms",{})).map(([cle,nom])=>({cle,nom}))},
+ async adminSupprJoueur(code,cle,rep){if(code!=="0000")return {erreur:"CODE"};const N=D.get("bad_demo_noms",{});delete N[cle];D.put("bad_demo_noms",N);if(rep)D.put("bad_demo_rep",D.get("bad_demo_rep",[]).filter(r=>r.cle!==cle));return {ok:true}},
  async put(list){let R=D.get("bad_demo_rep",[]);list.forEach(x=>{R=R.filter(r=>!(r.cle===x.cle&&r.creneau===x.creneau));if(x.statut)R.push(x)});D.put("bad_demo_rep",R)}
 }:{
  async existe(cle){const {data,error}=await sb.from("joueurs").select("cle").eq("cle",cle).limit(1);if(error)throw error;return data.length>0},
@@ -272,6 +307,10 @@ const api=demo?{
  async adminLogin(code){const {data,error}=await sb.rpc("admin_connexion",{p_code:code});if(error)throw error;return data},
  async adminSet(code,jour,lieu,debut,fin,annulee){const {data,error}=await sb.rpc("admin_seance",{p_code:code,p_jour:jour,p_lieu:lieu,p_debut:debut,p_fin:fin,p_annulee:annulee});if(error)throw error;return data},
  async adminReset(code,jour){const {data,error}=await sb.rpc("admin_retablir",{p_code:code,p_jour:jour});if(error)throw error;return data},
+ async vacances(){const {data,error}=await sb.from("vacances").select("nom,debut,fin").order("debut");if(error)throw error;return data},
+ async adminVacances(code,liste){const {data,error}=await sb.rpc("admin_vacances",{p_code:code,p_liste:liste});if(error)throw error;return data},
+ async joueurs(){const {data,error}=await sb.from("joueurs").select("cle,nom").order("nom").limit(1000);if(error)throw error;return data},
+ async adminSupprJoueur(code,cle,rep){const {data,error}=await sb.rpc("admin_supprimer_joueur",{p_code:code,p_cle:cle,p_reponses:rep});if(error)throw error;return data},
  async load(a,b){const {data,error}=await sb.from("reponses").select("cle,nom,creneau,statut").gte("creneau",a).lt("creneau",b);if(error)throw error;return data},
  async put(list){
   const up=list.filter(x=>x.statut),del=list.filter(x=>!x.statut);
@@ -362,7 +401,8 @@ function render(){
 }
 
 function fmt(s){const [y,m,d]=String(s).split("-").map(Number);if(!y)return s;const t=new Date(y,m-1,d);return JOURS[t.getDay()]+" "+d+" "+MOISL[m-1]+" "+y}
-$("cal").innerHTML=VACANCES.map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(fmt(p.debut))}</td><td>${esc(fmt(p.fin))}</td></tr>`).join("");
+function renderCal(){$("cal").innerHTML=VACANCES.map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(fmt(p.debut))}</td><td>${esc(fmt(p.fin))}</td></tr>`).join("")}
+renderCal();
 
 function msg(t,cls){const m=$("msg");m.textContent=t;m.className=cls||"note"}
 function baseMsg(){
@@ -473,7 +513,8 @@ const AERR={CODE:"Code administrateur incorrect.",BLOQUE:"Trop d'essais incorrec
 const edlg=$("edlg"),adlg=$("adlg");
 const openD=d=>{if(d.showModal)d.showModal();else d.setAttribute("open","")};
 const closeD=d=>{if(d.close)d.close();else d.removeAttribute("open")};
-[[edlg,"edx"],[adlg,"adx"]].forEach(([d,x])=>{$(x).onclick=()=>closeD(d);d.addEventListener("click",e=>{if(e.target===d)closeD(d)})});
+const pdlg=$("pdlg"),vdlg=$("vdlg");
+[[edlg,"edx"],[adlg,"adx"],[pdlg,"pdx"],[vdlg,"vdx"]].forEach(([d,x])=>{$(x).onclick=()=>closeD(d);d.addEventListener("click",e=>{if(e.target===d)closeD(d)})});
 const HOURS=[];for(let h=6;h<=24;h+=0.5)HOURS.push(h);
 $("edeb").innerHTML=HOURS.slice(0,-1).map(h=>`<option value="${h}">${hh(h)}</option>`).join("");
 $("efin").innerHTML=HOURS.slice(1).map(h=>`<option value="${h}">${hh(h)}</option>`).join("");
@@ -557,16 +598,93 @@ const go=o=>{off=o;showPast=false;rows=[];mods={};ready=false;render();load()};
 $("prev").onclick=()=>go(off-1);
 $("next").onclick=()=>go(off+1);
 $("today").onclick=()=>go(0);
-document.addEventListener("keydown",e=>{if(e.target.matches("input")||dlg.open||edlg.open||adlg.open)return;if(e.key==="ArrowLeft")go(off-1);if(e.key==="ArrowRight")go(off+1)});
+document.addEventListener("keydown",e=>{if(e.target.matches("input")||dlg.open||edlg.open||adlg.open||pdlg.open||vdlg.open)return;if(e.key==="ArrowLeft")go(off-1);if(e.key==="ArrowRight")go(off+1)});
 
 // mises à jour en direct + rafraîchissement régulier
 let liveT;
-if(sb){try{const f=()=>{clearTimeout(liveT);liveT=setTimeout(load,400)};sb.channel("maj").on("postgres_changes",{event:"*",schema:"public",table:"reponses"},f).on("postgres_changes",{event:"*",schema:"public",table:"seances"},f).subscribe()}catch(e){}}
+if(sb){try{const f=()=>{clearTimeout(liveT);liveT=setTimeout(load,400)};sb.channel("maj").on("postgres_changes",{event:"*",schema:"public",table:"reponses"},f).on("postgres_changes",{event:"*",schema:"public",table:"seances"},f).on("postgres_changes",{event:"*",schema:"public",table:"vacances"},()=>loadVac()).subscribe()}catch(e){}}
 setInterval(()=>{if(!document.hidden)load()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 
+// ----- administrateur : joueurs -----
+let pList=[],pSure=null;
+function adminErr(el,r){el.textContent=AERR[r?.erreur]||"Erreur.";if(r?.erreur==="CODE")quitAdmin()}
+function renderPlayers(){
+ const q=cleOf($("psearch").value),L=pList.filter(p=>!q||p.cle.includes(q));
+ $("pdt").textContent="Joueurs ("+pList.length+")";
+ $("plist").innerHTML=L.length?L.map(p=>`<div class="prow"><span>${esc(p.nom)}</span><button data-del="${esc(p.cle)}" class="${pSure===p.cle?"sure":""}">${pSure===p.cle?"Confirmer":"Libérer"}</button></div>`).join(""):'<p class="hint">Aucun nom.</p>';
+}
+$("admjou").onclick=async()=>{
+ pSure=null;$("psearch").value="";$("prep").checked=false;$("perr").textContent="";$("plist").innerHTML='<p class="hint">Chargement…</p>';openD(pdlg);
+ try{pList=(await api.joueurs()).map(p=>({cle:String(p.cle),nom:String(p.nom)})).sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));renderPlayers()}
+ catch(e){$("perr").textContent=RESEAU}
+};
+$("psearch").addEventListener("input",()=>{pSure=null;renderPlayers()});
+$("plist").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-del]");if(!b)return;const cle=b.dataset.del;
+ if(pSure!==cle){pSure=cle;renderPlayers();return}
+ pSure=null;b.disabled=true;
+ try{const r=await api.adminSupprJoueur(admin,cle,$("prep").checked);
+  if(r?.ok){pList=pList.filter(p=>p.cle!==cle);$("perr").innerHTML='<span class="ok">Nom libéré.</span>';renderPlayers();load()}
+  else adminErr($("perr"),r)}
+ catch(err){$("perr").textContent=RESEAU}
+});
+
+// ----- administrateur : vacances -----
+let vRows=[];
+const vValid=r=>/^\d{4}-\d{2}-\d{2}$/.test(r.debut)&&/^\d{4}-\d{2}-\d{2}$/.test(r.fin)&&r.debut<r.fin&&r.nom;
+function vRead(){vRows=[...document.querySelectorAll("#vlist .vrow")].map(el=>({nom:el.querySelector(".vn").value.trim(),debut:el.querySelector(".vb").value,fin:el.querySelector(".vf").value}))}
+function renderVac(){
+ $("vlist").innerHTML=vRows.map((r,i)=>`<div class="vrow"><input class="vn" id="vn${i}" value="${esc(r.nom)}" placeholder="Nom (ex. Noël 2027)" maxlength="60"><div class="vd"><label><small>Premier jour</small><input type="date" class="vb" id="vb${i}" value="${esc(r.debut)}"></label><label><small>Reprise</small><input type="date" class="vf" id="vf${i}" value="${esc(r.fin)}"></label></div><button class="del" data-vdel="${i}" aria-label="Supprimer la période">×</button></div>`).join("")||'<p class="hint">Aucune période.</p>';
+}
+$("admvac").onclick=()=>{vRows=VACANCES.map(p=>({nom:p.nom,debut:p.debut,fin:p.fin}));$("verr").textContent="";renderVac();openD(vdlg)};
+$("vlist").addEventListener("click",e=>{const b=e.target.closest("[data-vdel]");if(!b)return;vRead();vRows.splice(+b.dataset.vdel,1);renderVac()});
+$("vadd").onclick=()=>{vRead();vRows.push({nom:"",debut:"",fin:""});renderVac();$("vn"+(vRows.length-1)).focus()};
+// date de Paris (AAAA-MM-JJ) d'un horodatage du ministère
+const parisDay=ts=>{const f=new Intl.DateTimeFormat("fr-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(ts)),g=t=>f.find(x=>x.type===t).value;return g("year")+"-"+g("month")+"-"+g("day")};
+const addDays=(s,n)=>{const [y,m,d]=s.split("-").map(Number);return iso(new Date(y,m-1,d+n))};
+$("vofficiel").onclick=async()=>{
+ const b=$("vofficiel");b.disabled=true;$("verr").textContent="Récupération…";
+ try{
+  const since=addDays(iso(new Date()),-365);
+  const url="https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?where="+encodeURIComponent('zones="Zone A" and end_date>="'+since+'"')+"&select=description,start_date,end_date&limit=100";
+  const res=await fetch(url);if(!res.ok)throw new Error(res.status);
+  const data=await res.json(),per={};
+  (data.results||[]).forEach(r=>{
+   const desc=String(r.description||"");if(!r.start_date)return;
+   const nom=/toussaint/i.test(desc)?"Toussaint":/no[eë]l/i.test(desc)?"Noël":/hiver/i.test(desc)?"Hiver":/printemps/i.test(desc)?"Printemps":/ascension/i.test(desc)?"Pont de l'Ascension":/[ée]t[ée]/i.test(desc)?"Été":null;
+   if(!nom)return;
+   const debut=parisDay(r.start_date);let fin=r.end_date?parisDay(r.end_date):debut,note="";
+   if(fin<=debut){if(nom==="Été"){fin=debut.slice(0,4)+"-09-01";note=" (reprise à vérifier)"}else{fin=debut;do{fin=addDays(fin,1)}while(new Date(fin+"T12:00").getDay()!==1)}}
+   const k=nom+debut.slice(0,4),cur=per[k];
+   if(!cur||fin>cur.fin)per[k]={nom:nom+" "+debut.slice(0,4)+note,debut,fin};
+  });
+  const off=Object.values(per).sort((a,b)=>a.debut.localeCompare(b.debut));
+  if(!off.length)throw new Error("vide");
+  vRows=off;renderVac();$("verr").innerHTML='<span class="ok">'+off.length+' périodes récupérées. Vérifiez-les puis touchez « Enregistrer le calendrier ».</span>';
+ }catch(e){$("verr").textContent="Impossible de récupérer les dates officielles. Vous pouvez les saisir à la main (education.gouv.fr)."}
+ b.disabled=false;
+};
+$("vsave").onclick=async()=>{
+ vRead();const L=vRows.filter(r=>r.nom||r.debut||r.fin);
+ const bad=L.find(r=>!vValid(r));if(bad){$("verr").textContent="Chaque période doit avoir un nom, un premier jour et une reprise après le premier jour"+(bad.nom?" (« "+bad.nom+" »).":".");return}
+ const deb=L.map(r=>r.debut);if(new Set(deb).size!==deb.length){$("verr").textContent="Deux périodes commencent le même jour.";return}
+ L.sort((a,b)=>a.debut.localeCompare(b.debut));
+ try{const r=await api.adminVacances(admin,L);
+  if(r?.ok){VACANCES=L;renderCal();render();closeD(vdlg);msg("Calendrier des vacances enregistré.")}
+  else adminErr($("verr"),r)}
+ catch(err){$("verr").textContent=RESEAU}
+};
+
+// calendrier des vacances enregistré dans la base (sinon celui de config.js)
+async function loadVac(){
+ try{const L=await api.vacances();if(Array.isArray(L)&&L.length){VACANCES=L.map(p=>({nom:String(p.nom),debut:String(p.debut),fin:String(p.fin)}));renderCal();render()}}catch(e){}
+}
+
 if(actif&&!cur())actif=comptes[0]?.cle||"";
-render();load();
+render();loadVac().then(load);
+// retirer de ce téléphone les noms libérés par l'administrateur
+comptes.slice().forEach(async c=>{try{if(!(await api.existe(c.cle)))logout(c.cle)}catch(e){}});
 }
 </script>
 </body>
