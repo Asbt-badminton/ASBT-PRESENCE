@@ -53,6 +53,12 @@ D'autres hébergeurs gratuits conviennent aussi (Netlify Drop, Cloudflare Pages)
   - Palio : lundi 18h30–22h30, mercredi 20h30–22h30, dimanche 9h–12h (pas de séance le vendredi :
     un vendredi passé au Palio est annulé).
 
+## Clés de la salle
+
+Sur chaque séance, une ligne indique qui a les clés (ou « Personne n'a encore signalé avoir les clés »).
+Chaque joueur peut toucher « J'ai les clés », puis « Je n'ai plus les clés » pour retirer l'indication.
+Installation : dans Supabase, lancez `supabase-cles.sql` (après `supabase-gestion.sql`).
+
 ## Administrateur
 
 Seul l'administrateur peut changer le lieu ou les horaires d'une séance, l'annuler, la rétablir ou ajouter une séance.

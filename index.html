@@ -85,6 +85,12 @@ main .wrap{padding-block:20px 40px}
 .admrow{padding:8px 16px;border-bottom:1px solid var(--line);background:light-dark(#fff8d6,#2a2410)}
 .edit{min-height:40px;border:1px solid var(--court);border-radius:8px;background:var(--court);color:#fff;font-weight:600;font-size:14px;padding:0 10px}
 .day.ann .dh h2,.day.ann .hrs>span{text-decoration:line-through;text-decoration-thickness:2px}
+.keys{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;font-size:15px;border-bottom:1px solid var(--line)}
+.keys svg{width:18px;height:18px;flex:none;color:var(--yes)}
+.keys span{flex:1 1 180px}
+.keys.none{background:light-dark(#fff4e0,#2e2210)}.keys.none svg{color:#c77700}
+.keys button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:600;font-size:14px;padding:0 12px}
+.keys button[aria-pressed=true]{background:var(--yes);border-color:var(--yes);color:#fff}
 .annmsg{padding:14px 16px;font-weight:600;color:var(--no);background:var(--nobg)}
 .addbtn{border-style:dashed;border-color:var(--court);color:var(--court)}
 .dl select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
@@ -185,7 +191,7 @@ dialog::backdrop{background:#0b1020b3}
 <main><div class="wrap">
  <div id="days"></div>
  <footer>
-  <div>Indiquez votre prénom (bouton en haut), puis touchez <b>Oui</b> ou <b>Non</b> pour chaque heure, ou utilisez « Toute la séance ». Pour annuler votre réponse, touchez <b>×</b> (ou « Annuler » pour toute la séance). Pour répondre pour quelqu'un d'autre sur le même téléphone, utilisez « Changer de joueur ».</div>
+  <div>Indiquez votre prénom (bouton en haut), puis touchez <b>Oui</b> ou <b>Non</b> pour chaque heure, ou utilisez « Toute la séance ». Pour annuler votre réponse, touchez <b>×</b> (ou « Annuler » pour toute la séance). Si vous avez les clés de la salle, touchez « J'ai les clés ». Pour répondre pour quelqu'un d'autre sur le même téléphone, utilisez « Changer de joueur ».</div>
   <details>
    <summary>Horaires des créneaux</summary>
    <div class="sched">
@@ -275,7 +281,7 @@ const normNom=n=>String(n||"").trim().replace(/\s+/g," ");
 const cleOf=n=>normNom(n).toLowerCase();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-let off=0, rows=[], ready=false, sb=null, showPast=false, admin=store.get("bad_admin")||"";
+let off=0, rows=[], keys=[], ready=false, sb=null, showPast=false, admin=store.get("bad_admin")||"";
 // joueurs connectés sur cet appareil : [{cle,nom}], et le joueur actif
 let comptes=[];try{comptes=JSON.parse(store.get("bad_comptes")||"[]").filter(c=>c&&c.cle&&c.nom).map(c=>({cle:String(c.cle),nom:String(c.nom)}))}catch(e){}
 let actif=store.get("bad_actif")||"";
@@ -291,6 +297,8 @@ const api=demo?{
  async nomDe(cle){return D.get("bad_demo_noms",{})[cle]||null},
  async load(a,b){return D.get("bad_demo_rep",[]).filter(r=>r.creneau>=a&&r.creneau<b)},
  async seances(a,b){return D.get("bad_demo_seances",[]).filter(r=>r.jour>=a&&r.jour<b)},
+ async cles(a,b){return D.get("bad_demo_cles",[]).filter(r=>r.jour>=a&&r.jour<b)},
+ async setCle(jour,cle,nom,on){const L=D.get("bad_demo_cles",[]).filter(r=>!(r.jour===jour&&r.cle===cle));if(on)L.push({jour,cle,nom});D.put("bad_demo_cles",L)},
  async adminLogin(code){return code==="0000"?{ok:true}:{erreur:"CODE"}},
  async adminSet(code,jour,lieu,debut,fin,annulee){if(code!=="0000")return {erreur:"CODE"};const L=D.get("bad_demo_seances",[]).filter(r=>r.jour!==jour);L.push({jour,lieu,debut,fin,annulee});D.put("bad_demo_seances",L);return {ok:true}},
  async adminReset(code,jour){if(code!=="0000")return {erreur:"CODE"};D.put("bad_demo_seances",D.get("bad_demo_seances",[]).filter(r=>r.jour!==jour));return {ok:true}},
@@ -303,6 +311,8 @@ const api=demo?{
  async existe(cle){const {data,error}=await sb.from("joueurs").select("cle").eq("cle",cle).limit(1);if(error)throw error;return data.length>0},
  async creer(cle,nom){const {error}=await sb.from("joueurs").insert({cle,nom});if(!error)return true;if(error.code==="23505")return false;throw error},
  async nomDe(cle){const {data,error}=await sb.from("joueurs").select("nom").eq("cle",cle).limit(1);if(error)throw error;return data[0]?.nom??null},
+ async cles(a,b){const {data,error}=await sb.from("cles").select("jour,cle,nom").gte("jour",a).lt("jour",b);if(error)throw error;return data},
+ async setCle(jour,cle,nom,on){const {error}=on?await sb.from("cles").upsert({jour,cle,nom},{onConflict:"jour,cle",ignoreDuplicates:true}):await sb.from("cles").delete().eq("jour",jour).eq("cle",cle);if(error)throw error},
  async seances(a,b){const {data,error}=await sb.from("seances").select("jour,lieu,debut,fin,annulee").gte("jour",a).lt("jour",b);if(error)throw error;return data},
  async adminLogin(code){const {data,error}=await sb.rpc("admin_connexion",{p_code:code});if(error)throw error;return data},
  async adminSet(code,jour,lieu,debut,fin,annulee){const {data,error}=await sb.rpc("admin_seance",{p_code:code,p_jour:jour,p_lieu:lieu,p_debut:debut,p_fin:fin,p_annulee:annulee});if(error)throw error;return data},
@@ -352,6 +362,20 @@ function sessions(){
  return out;
 }
 
+const KEY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>';
+function keyRow(x,past,myCle){
+ const ks=keys.filter(k=>k.jour===x.s).sort((a,b)=>a.nom.localeCompare(b.nom,"fr")),mine=myCle&&ks.some(k=>k.cle===myCle);
+ const txt=ks.length?"Clés : "+ks.map(k=>`<b>${esc(k.nom)}</b>`).join(", "):past?"Personne n'avait signalé avoir les clés":"Personne n'a encore signalé avoir les clés";
+ return `<div class="keys${ks.length?"":" none"}">${KEY}<span>${txt}</span>${past||!ready?"":`<button id="key_${x.s}" data-key="${x.s}" aria-pressed="${!!mine}">${mine?"Je n'ai plus les clés":"J'ai les clés"}</button>`}</div>`;
+}
+async function toggleKey(s){
+ const c=cur();if(!c){openDlg();return}
+ const on=!keys.some(k=>k.jour===s&&k.cle===c.cle);
+ keys=keys.filter(k=>!(k.jour===s&&k.cle===c.cle));if(on)keys.push({jour:s,cle:c.cle,nom:c.nom});
+ render();
+ try{await api.setCle(s,c.cle,c.nom,on);baseMsg()}catch(e){msg("L'indication des clés n'a pas pu être enregistrée. Réessayez.");load()}
+}
+
 function renderMe(){
  const c=cur();
  $("who").innerHTML=c?"Joueur : <b>"+esc(c.nom)+"</b>":"Pas connecté";
@@ -380,7 +404,7 @@ function render(){
   return `<section class="day${past?" past":""}${x.ann?" ann":""}">
   <div class="dh"><h2>${JOURS[x.d.getDay()]} ${x.d.getDate()} ${MOIS[x.d.getMonth()]}${x.v?'<span class="vac">vacances</span>':""}</h2><span class="hrs"><span>${x.r?hh(x.r[0])+" – "+hh(x.r[1]):""}</span><span class="lieu${x.mod?" chg":""}">${PIN}${esc(x.lieu)}</span></span></div>
   ${admin?`<div class="admrow"><button class="edit" id="edit_${x.s}" data-edit="${x.s}">Modifier cette séance</button></div>`:""}
-  ${x.ann?`<div class="annmsg">${esc(x.why)}</div>`:""}
+  ${x.ann?`<div class="annmsg">${esc(x.why)}</div>`:keyRow(x,past,myCle)}
   ${past||!ready||x.ann?"":`<div class="all">Toute la séance :<button id="ally_${x.s}" data-all="${x.s}" data-v="y">Je viens</button><button id="alln_${x.s}" data-all="${x.s}" data-v="n">Absent</button>${myCle&&x.slots.some(t=>t.end>=now&&rows.some(r=>r.cle===myCle&&r.creneau===t.k))?`<button class="c" id="allc_${x.s}" data-all="${x.s}" data-v="">Annuler</button>`:""}</div>`}
   ${x.slots.map(t=>{
    const list=(by[t.k]||[]).slice().sort((p,q)=>p.nom.localeCompare(q.nom,"fr"));
@@ -414,7 +438,8 @@ function baseMsg(){
 let seq=0;
 async function load(){
  const my=++seq,[a,b]=range();
- try{const [r,L]=await Promise.all([api.load(a,b),api.seances(a,b).catch(()=>null)]);if(my!==seq)return;
+ try{const [r,L,K]=await Promise.all([api.load(a,b),api.seances(a,b).catch(()=>null),api.cles(a,b).catch(()=>null)]);if(my!==seq)return;
+  if(K)keys=K.map(x=>({jour:String(x.jour),cle:String(x.cle),nom:String(x.nom)}));
   if(L){mods={};L.forEach(x=>{if(!x||!x.jour)return;const n=v=>v==null||v===""||isNaN(+v)?null:+v;
    mods[String(x.jour)]={lieu:x.lieu===LIEUX.normal||x.lieu===LIEUX.vacances?x.lieu:null,debut:n(x.debut),fin:n(x.fin),annulee:!!x.annulee}})}
   rows=r.map(x=>({cle:String(x.cle),nom:String(x.nom),creneau:String(x.creneau),statut:x.statut}));ready=true;baseMsg();render()}
@@ -587,6 +612,7 @@ $("days").addEventListener("click",e=>{
  if(b.id==="pastbtn"){showPast=!showPast;render();return}
  if(b.id==="gonext"){go(off+1);return}
  if(b.dataset.edit){openEdit(b.dataset.edit);return}
+ if(b.dataset.key){toggleKey(b.dataset.key);return}
  if(b.id==="addbtn"){openEdit(null);return}
  if(b.dataset.k)apply([b.dataset.k],b.dataset.v||null);
  else if(b.dataset.all){
@@ -594,7 +620,7 @@ $("days").addEventListener("click",e=>{
   const now=new Date();apply(x.slots.filter(t=>t.end>=now).map(t=>t.k),b.dataset.v||null);
  }
 });
-const go=o=>{off=o;showPast=false;rows=[];mods={};ready=false;render();load()};
+const go=o=>{off=o;showPast=false;rows=[];keys=[];mods={};ready=false;render();load()};
 $("prev").onclick=()=>go(off-1);
 $("next").onclick=()=>go(off+1);
 $("today").onclick=()=>go(0);
@@ -602,7 +628,7 @@ document.addEventListener("keydown",e=>{if(e.target.matches("input")||dlg.open||
 
 // mises à jour en direct + rafraîchissement régulier
 let liveT;
-if(sb){try{const f=()=>{clearTimeout(liveT);liveT=setTimeout(load,400)};sb.channel("maj").on("postgres_changes",{event:"*",schema:"public",table:"reponses"},f).on("postgres_changes",{event:"*",schema:"public",table:"seances"},f).on("postgres_changes",{event:"*",schema:"public",table:"vacances"},()=>loadVac()).subscribe()}catch(e){}}
+if(sb){try{const f=()=>{clearTimeout(liveT);liveT=setTimeout(load,400)};sb.channel("maj").on("postgres_changes",{event:"*",schema:"public",table:"reponses"},f).on("postgres_changes",{event:"*",schema:"public",table:"seances"},f).on("postgres_changes",{event:"*",schema:"public",table:"cles"},f).on("postgres_changes",{event:"*",schema:"public",table:"vacances"},()=>loadVac()).subscribe()}catch(e){}}
 setInterval(()=>{if(!document.hidden)load()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 
