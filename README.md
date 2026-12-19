@@ -1,2 +1,2 @@
 # ASBT-PRESENCE
-Présence Bad
+recense les joueurs présents 
